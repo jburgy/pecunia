@@ -9,9 +9,7 @@ from .code_builder import CodeBuilder
 
 def _maybe_named(name: Optional[str], value: ast.AST):
     return (
-        ast.NamedExpr(
-            target=ast.Name(id=name, ctx=ast.Store()), value=value, type_ignores=[]
-        )
+        ast.NamedExpr(target=ast.Name(id=name, ctx=ast.Store()), value=value)
         if name
         else value
     )
@@ -78,9 +76,7 @@ class Or(Timed):
     @staticmethod
     def __call__(b: CodeBuilder):
         b.build_tuple(2)
-        b.load_const(np.maximum)
-        b.swap()
-        b.call_function_ex()
+        b.call_function_ex(np.maximum)
 
     def expr(self, names):
         return _maybe_named(

@@ -42,13 +42,12 @@ def _bytecode(val: Value, m: defaultdict[float, list]) -> Evolution:
     names = {"t": 0, "x": 1, "v": 2}
     b = CodeBuilder(names, consts)
     for time, nodes in sorted(m.items(), reverse=True):
-        start_while = len(b)
+        start_while, end_while = b.label(), b.label()
+        b.mark(start_while)
         b.load_fast("t")
         b.load_const(time)
         b.compare_op(">")
-        # anticipate EXTENDED_ARG for start_while
-        offset = start_while.bit_length() // 8 + 9
-        b.pop_jump_if_false(len(b) + offset * 2)
+        b.pop_jump_if_false(end_while)
         b.load_fast("v")
         b.build_tuple(1)
         b.yield_value()
@@ -56,7 +55,8 @@ def _bytecode(val: Value, m: defaultdict[float, list]) -> Evolution:
         b.store_fast("t")
         b.store_fast("x")
         b.store_fast("v")
-        b.jump_absolute(start_while)
+        b.jump_backward(start_while)
+        b.mark(end_while)
         for node in reversed(nodes):
             if callable(node):
                 node(b)
@@ -73,6 +73,9 @@ def _bytecode(val: Value, m: defaultdict[float, list]) -> Evolution:
     b.load_fast("v")
     b.build_tuple(1)
     b.yield_value()
+    b.pop_top()
+    b.load_const(None)
+    b.return_value()
 
     def evolve(t, x, v):
         t, x, v = yield v
