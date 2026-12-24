@@ -1,7 +1,7 @@
 from dis import dis
 
-from pecunia.atoms import At
 from pecunia import binomial_tree, generate
+from pecunia.atoms import At
 
 evolution = generate.from_graph(At(1.0))
 dis(evolution)

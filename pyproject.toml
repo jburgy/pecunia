@@ -1,21 +1,20 @@
-[tool.poetry]
+[project]
 name = "pecunia"
 version = "0.1.0"
 description = "A riff on \"Composing Contracts: An Adventure in Financial Engineering\""
-authors = ["Jan Burgy <jburgy@gmail.com>"]
-license = "LICENSE"
+authors = [{ name = "Jan Burgy", email = "jburgy@gmail.com" }]
+license = "MIT"
+license-files = ["LICENSE"]
 readme = "README.md"
+requires-python = ">=3.12,<3.16"
+dependencies = ["numpy>=2.1"]
 
-[tool.poetry.dependencies]
-python = ">=3.12,<3.16"
-numpy = "^2.1"
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^9.2"
-black = "^26.12"
-mypy = "^2.5"
-isort = "^9.0"
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17", "ty>=1.5"]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13,<0.15"]
+build-backend = "uv_build"
+
+[tool.ruff.lint]
+extend-select = ["I"]

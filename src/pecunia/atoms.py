@@ -1,13 +1,12 @@
 import ast
 from functools import cached_property
-from typing import Optional
 
 import numpy as np
 
 from .code_builder import CodeBuilder
 
 
-def _maybe_named(name: Optional[str], value: ast.AST):
+def _maybe_named(name: str | None, value: ast.expr):
     return (
         ast.NamedExpr(target=ast.Name(id=name, ctx=ast.Store()), value=value)
         if name
@@ -48,10 +47,10 @@ class Timed(tuple):
         return type(self).__name__ + super().__repr__()
 
     def __add__(self, other):
-        return And(self, other)
+        return And((self, other))
 
     def __or__(self, other):
-        return Or(self, other)
+        return Or((self, other))
 
 
 class And(Timed):

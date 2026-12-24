@@ -1,10 +1,10 @@
 """Minimal assembler for CPython 3.12+ generator bytecode."""
 
+import opcode
 import sys
 from dis import get_instructions
 from functools import cache
 from inspect import CO_GENERATOR
-from opcode import _inline_cache_entries  # type: ignore[attr-defined]
 from opcode import EXTENDED_ARG, hasarg, opmap, stack_effect
 
 NB_ADD = 0  # BINARY_OP oparg, see Include/opcode.h
@@ -13,7 +13,7 @@ MAX_LINETABLE_ENTRY = 8  # code units
 
 
 def _template(t, x, v):
-    t, x, v = yield v
+    yield v
 
 
 def _yield_opargs() -> tuple[int, int]:
@@ -39,7 +39,7 @@ def _compare_arg(op: str) -> int:
 
 
 def _caches(op: int) -> int:
-    entries = _inline_cache_entries
+    entries = opcode._inline_cache_entries  # ty: ignore[missing-attribute]
     if isinstance(entries, list):  # 3.12
         return entries[op]
     return entries.get(OPNAME[op], 0)

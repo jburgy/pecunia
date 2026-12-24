@@ -43,3 +43,9 @@ def test_binomial_tree(implementation, contract, volatility, expected):
         volatility=volatility,
     )
     assert present_value == expected
+
+
+def test_operators():
+    at = At(1.0)
+    assert (And([at, -1.0]) | 0.0) == Or([And([at, -1.0]), 0.0])
+    assert (Or([at, 0.0]) + -1.0) == And([Or([at, 0.0]), -1.0])

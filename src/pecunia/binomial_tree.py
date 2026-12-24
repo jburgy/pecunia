@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 
 from .generate import Evolution
@@ -12,8 +14,8 @@ def present_value(
     steps: int = 1_000,
 ):
     dt = years_to_expiration / steps
-    z = np.exp(-rate_of_return * dt)
-    u = max(np.exp(volatility * np.sqrt(dt)), 1 / z)
+    z = math.exp(-rate_of_return * dt)
+    u = max(math.exp(volatility * math.sqrt(dt)), 1 / z)
     d = 1 / u
     p = (1 / z - d) / (u - d)
     q = 1 - p

@@ -2,16 +2,16 @@ import ast
 from collections import defaultdict
 from collections.abc import Callable, Generator, ValuesView
 from itertools import chain
-from typing import Literal, Optional, Union
+from typing import Literal
 
 import numpy as np
 
 from .atoms import At, Timed
 from .code_builder import CodeBuilder
 
-Value = Union[At, Timed]
+Value = At | Timed
 Vector = np.ndarray[tuple[int], np.dtype[np.float64]]
-EvolutionStep = Generator[Vector, Optional[tuple[float, Vector, Vector]], None]
+EvolutionStep = Generator[tuple[Vector, ...], tuple[float, Vector, Vector] | None, None]
 Evolution = Callable[[float, Vector, Vector], EvolutionStep]
 
 
@@ -78,7 +78,7 @@ def _bytecode(val: Value, m: defaultdict[float, list]) -> Evolution:
     b.return_value()
 
     def evolve(t, x, v):
-        t, x, v = yield v
+        yield v
 
     return b.replace(evolve)
 
@@ -123,8 +123,8 @@ def _ast(val: Value, m: defaultdict[float, list]):
     earliest = _analyze(m)
     earliest[val] = 0.0
 
-    body: list[ast.AST] = []
-    names: dict[Union[At, Timed], str] = {}
+    body: list[ast.stmt] = []
+    names: dict[At | Timed, str] = {}
     for time, nodes in sorted(m.items(), reverse=True):
         body.append(
             ast.While(
@@ -172,6 +172,7 @@ def _ast(val: Value, m: defaultdict[float, list]):
         ),
         body=body,
         decorator_list=[],
+        type_params=[],
     )
     source = (
         ast.unparse(ast.fix_missing_locations(evolve))
@@ -180,5 +181,5 @@ def _ast(val: Value, m: defaultdict[float, list]):
     )
     code = compile(source, filename="<string>", mode="exec")
     locals = {"np": np}
-    exec(code, None, locals)
+    exec(code, None, locals)  # noqa: S102
     return locals["evolve"]

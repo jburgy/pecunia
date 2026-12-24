@@ -9,7 +9,7 @@ from pecunia.code_builder import CodeBuilder
 
 
 def _template(t, x, v):
-    t, x, v = yield v
+    yield v
 
 
 def _opnames(func):
