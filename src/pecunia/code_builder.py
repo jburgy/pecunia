@@ -9,7 +9,6 @@ from opcode import EXTENDED_ARG, hasarg, opmap, stack_effect
 
 NB_ADD = 0  # BINARY_OP oparg, see Include/opcode.h
 INTRINSIC_STOPITERATION_ERROR = 3  # CALL_INTRINSIC_1 oparg
-MAX_LINETABLE_ENTRY = 8  # code units
 
 
 def _template(t, x, v):
@@ -48,16 +47,6 @@ def _caches(op: int) -> int:
 OPNAME = {op: name for name, op in opmap.items()}
 
 
-def _varint(value: int) -> bytes:
-    """Little-endian 6-bit chunks, as used by co_linetable"""
-    out = bytearray()
-    while value >= 64:
-        out.append(64 | (value & 63))
-        value >>= 6
-    out.append(value)
-    return bytes(out)
-
-
 def _except_varint(value: int, start: bool = False) -> bytes:
     """Big-endian 6-bit chunks, as used by co_exceptiontable"""
     chunks = [value & 63]
@@ -79,9 +68,6 @@ class CodeBuilder:
         self.varnames = varnames
         self.consts = consts
         self.items: list = []
-
-    def __len__(self):
-        return len(self.items)
 
     def emit(self, name, arg=0):
         self.items.append((opmap[name], arg))
@@ -206,15 +192,10 @@ class CodeBuilder:
             if offset >= labels[start]:  # stack_effect(RETURN_GENERATOR) varies
                 depth += stack_effect(op, arg) if op in hasarg else stack_effect(op)
                 stacksize = max(stacksize, depth)
-            # PY_CODE_LOCATION_INFO_NO_COLUMNS, one line per instruction
+            # PY_CODE_LOCATION_INFO_NO_COLUMNS entry: one line per instruction
             length = ext + 1 + _caches(op)
-            delta = int(line > 0)
-            while length:
-                chunk = min(length, MAX_LINETABLE_ENTRY)
-                linetable.append(0x80 | (13 << 3) | (chunk - 1))
-                linetable += _varint(delta << 1)
-                length -= chunk
-                delta = 0
+            assert length <= 8
+            linetable += bytes((0x80 | (13 << 3) | (length - 1), 2 * (line > 0)))
 
         exceptiontable = (
             _except_varint(labels[start], start=True)
